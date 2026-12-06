@@ -1193,6 +1193,84 @@ fn all_champions_stand_in_for_every_skin_past_the_base_the_champion_archives_hol
 }
 
 #[test]
+fn chosen_champions_stand_in_only_for_each_chosen_champion() {
+    let game = tempfile::tempdir().unwrap();
+    build_wad(
+        &champions_dir(game.path()).join("Ahri.wad.client"),
+        &[&skin("ahri", 0), &skin("ahri", 1), &skin("ahri", 2)],
+    );
+    build_wad(
+        &champions_dir(game.path()).join("Ezreal.wad.client"),
+        &[&skin("ezreal", 0), &skin("ezreal", 1)],
+    );
+    let builtin = tempfile::tempdir().unwrap();
+
+    let files = base_skins(
+        game.path(),
+        builtin.path(),
+        Champions::Chosen(["ahri".to_owned()].into()),
+        &Tables::default(),
+        &mut [],
+    );
+
+    assert_eq!(
+        stand_ins(&files),
+        [
+            stand_in("Ahri.wad.client", &skin("ahri", 1), GAME),
+            stand_in("Ahri.wad.client", &skin("ahri", 2), GAME),
+        ]
+    );
+}
+
+#[test]
+fn chosen_champions_write_no_stand_in_if_none_is_chosen() {
+    let game = tempfile::tempdir().unwrap();
+    build_wad(
+        &champions_dir(game.path()).join("Ahri.wad.client"),
+        &[&skin("ahri", 0), &skin("ahri", 1)],
+    );
+    let builtin = tempfile::tempdir().unwrap();
+
+    let files = base_skins(
+        game.path(),
+        builtin.path(),
+        Champions::Chosen(std::collections::BTreeSet::new()),
+        &Tables::default(),
+        &mut [],
+    );
+
+    assert_eq!(files, []);
+}
+
+#[test]
+fn base_skins_of_reads_the_chosen_champions_from_settings() {
+    let settings = BuiltinModSettings {
+        base_skins: ltk_manager_base::config::BaseSkinsScope::ChosenChampions,
+        base_skins_champions: ["ezreal".to_owned()].into(),
+        ..BuiltinModSettings::default()
+    };
+
+    assert_eq!(
+        BaseSkins::of(&settings),
+        Some(BaseSkins {
+            champions: Champions::Chosen(["ezreal".to_owned()].into()),
+        })
+    );
+    assert_eq!(count_enabled(&settings), 1);
+}
+
+#[test]
+fn base_skins_of_returns_none_if_base_skins_is_off() {
+    let settings = BuiltinModSettings {
+        base_skins_champions: ["ezreal".to_owned()].into(),
+        ..BuiltinModSettings::default()
+    };
+
+    assert_eq!(BaseSkins::of(&settings), None);
+    assert_eq!(count_enabled(&settings), 0);
+}
+
+#[test]
 fn all_champions_leave_a_character_with_no_base_skin() {
     let game = tempfile::tempdir().unwrap();
     build_wad(

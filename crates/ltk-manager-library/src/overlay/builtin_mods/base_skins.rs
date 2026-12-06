@@ -7,32 +7,37 @@ use super::overrides::Overrides;
 use super::skin_bin::SkinBin;
 use super::stand_in::BaseSkin;
 use super::{BuiltinMod, Context, check_called_off, mounted};
-use ltk_manager_base::config::BaseSkinsScope;
+use ltk_manager_base::config::{BaseSkinsScope, BuiltinModSettings};
 use ltk_manager_base::error::AppResult;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Every skin past the base of each champion in scope stands in for the base skin.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct BaseSkins {
     pub(super) champions: Champions,
 }
 
 /// The champions base skins takes in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Champions {
     /// Each character whose base skin a mod changes, by its skin bin or its mesh or textures.
     Modded,
     /// Each character with a skin bin in a champion archive.
     All,
+    /// Each of these lowercased character names.
+    Chosen(BTreeSet<String>),
 }
 
 impl BaseSkins {
-    /// The mod `scope` turns on, and none when it is off.
-    pub(super) fn of(scope: BaseSkinsScope) -> Option<Self> {
-        let champions = match scope {
+    /// Returns the mod that `settings` turn on, or `None` if base skins is off.
+    pub(super) fn of(settings: &BuiltinModSettings) -> Option<Self> {
+        let champions = match settings.base_skins {
             BaseSkinsScope::Off => return None,
             BaseSkinsScope::ModdedChampions => Champions::Modded,
             BaseSkinsScope::AllChampions => Champions::All,
+            BaseSkinsScope::ChosenChampions => {
+                Champions::Chosen(settings.base_skins_champions.clone())
+            }
         };
         Some(Self { champions })
     }
@@ -41,17 +46,21 @@ impl BaseSkins {
     ///
     /// A skin bin a mod ships stays that mod's.
     pub(super) fn stand_in_targets(
-        self,
+        &self,
         game: &GameSkins<'_>,
         mods: &ModSkins<'_>,
     ) -> BTreeMap<String, Vec<(String, SkinBin)>> {
-        let held = match self.champions {
+        let held = match &self.champions {
             Champions::Modded => mods
                 .reskinned()
                 .into_iter()
                 .flat_map(|character| game.past_base_of(character))
                 .collect(),
             Champions::All => game.past_base(),
+            Champions::Chosen(chosen) => chosen
+                .iter()
+                .flat_map(|character| game.past_base_of(character))
+                .collect(),
         };
         let mut targets: BTreeMap<String, Vec<(String, SkinBin)>> = BTreeMap::new();
         for (archive, bin) in held {

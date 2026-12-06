@@ -126,6 +126,8 @@ const SETTING_FORMAT: Partial<Record<SettingKey, SettingFormat>> = {
   "builtinMods.defaultWardSkins": onOff,
   "builtinMods.baseSkins": (value) =>
     baseSkinsOptions().find((option) => option.value === value)?.label ?? titleCase(value),
+  "builtinMods.baseSkinsChampions": (value) =>
+    (value as string[] | null)?.length ? `${String((value as string[]).length)} chosen` : "None",
   "builtinMods.mapSkin": (value) =>
     mapSkinOptions().find((option) => option.value === value)?.label ?? titleCase(value),
   "builtinMods.forcedMapSkin": (value) => (value ? String(value) : "None"),

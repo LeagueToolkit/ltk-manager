@@ -449,6 +449,45 @@ fn a_stand_in_skin_takes_the_base_skin_s_submeshes() {
 }
 
 #[test]
+fn a_stand_in_skin_of_a_chosen_base_skins_champion_takes_the_base_skin_s_submeshes() {
+    let game = game();
+    let mut settings = on(InkingScope::Chosen);
+    settings.base_skins = BaseSkinsScope::ChosenChampions;
+    settings.base_skins_champions = BTreeSet::from(["ahri".to_owned()]);
+    settings.character_inking.chosen_champions = BTreeSet::from(["ahri".to_owned()]);
+
+    let overrides = generate(&settings, game.path(), &mut []);
+
+    assert_eq!(
+        outlined(&overrides),
+        [
+            (skin_path("ahri", 0), names(&["Body", "Tails"])),
+            (skin_path("ahri", 1), names(&["Body", "Tails"])),
+            (skin_path("ahri", 2), names(&["Body", "Tails"])),
+        ]
+    );
+}
+
+#[test]
+fn a_skin_of_a_champion_base_skins_leaves_out_keeps_its_own_submeshes() {
+    let game = game();
+    let mut settings = on(InkingScope::Chosen);
+    settings.base_skins = BaseSkinsScope::ChosenChampions;
+    settings.base_skins_champions = BTreeSet::from(["annie".to_owned()]);
+    settings.character_inking.chosen_champions = BTreeSet::from(["ahri".to_owned()]);
+
+    let overrides = generate(&settings, game.path(), &mut []);
+
+    assert_eq!(
+        outlined(&overrides),
+        [
+            (skin_path("ahri", 0), names(&["Body", "Tails"])),
+            (skin_path("ahri", 1), names(&["Skin01_Body"])),
+        ]
+    );
+}
+
+#[test]
 fn a_second_build_reads_the_same_outlines_out_of_the_cache() {
     let game = game();
     let cache = tempfile::tempdir().unwrap();

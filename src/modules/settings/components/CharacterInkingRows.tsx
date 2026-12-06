@@ -1,10 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { type ReactNode } from "react";
 
-import { Checkbox, Disclosure, MultiSelect, SegmentedControl, Switch } from "@/components";
+import { Checkbox, Disclosure, SegmentedControl, Switch } from "@/components";
 import { m } from "@/i18n";
 import type { CharacterInking } from "@/lib/tauri";
-import { championQueries } from "@/modules/champions";
 
 import { useInkingMaps, useLoadedSettings, useUpdateInking } from "../api";
 import {
@@ -19,6 +17,7 @@ import {
   mapLabel,
   missingChoices,
 } from "../builtinMods";
+import { ChampionsSelect, useChampionOptions } from "./ChampionsSelect";
 import { CharacterInkingPreview } from "./CharacterInkingPreview";
 import { ColorSwatch, InkingSliderRow } from "./InkingControls";
 import { SettingRow } from "./SettingRow";
@@ -190,18 +189,8 @@ interface InkingRowProps {
 
 /** The chosen champions, drawn only while the scope is `chosen`. */
 function ChosenChampionsRow({ inking, hidden }: InkingRowProps) {
-  const leaguePath = useLoadedSettings().leaguePath;
   const updateInking = useUpdateInking();
-  const { data, isPending } = useQuery({
-    ...championQueries.roster(leaguePath),
-    enabled: !hidden && !!leaguePath,
-  });
-  const champions = data ?? [];
-
-  const options = champions.map((champion) => ({
-    value: champion.id.toLowerCase(),
-    label: champion.name ?? champion.id,
-  }));
+  const { leaguePath, options, isPending } = useChampionOptions(!hidden);
   const missing = isPending
     ? []
     : missingChoices(
@@ -224,14 +213,13 @@ function ChosenChampionsRow({ inking, hidden }: InkingRowProps) {
         fallback: m.settings_builtins_inking_champions_description(),
       })}
       control={
-        <MultiSelect
-          variant="field"
+        <ChampionsSelect
           options={options}
-          selected={new Set(inking.chosenChampions)}
+          selected={inking.chosenChampions}
           placeholder={m.settings_builtins_inking_champions_placeholder()}
           label={m.settings_builtins_inking_champions_title()}
           disabled={!leaguePath || isPending}
-          onChange={(selected) => updateInking({ chosenChampions: [...selected].sort() })}
+          onChange={(chosenChampions) => updateInking({ chosenChampions })}
         />
       }
     />
@@ -298,7 +286,7 @@ function ChosenMapsRow({ inking, hidden }: InkingRowProps) {
   );
 }
 
-interface ChoiceDescription {
+export interface ChoiceDescription {
   hasPath: boolean;
   noPath: string;
   empty: boolean;
@@ -308,7 +296,7 @@ interface ChoiceDescription {
 }
 
 /** What a chosen-list row says about the list as it stands. */
-function choiceDescription({
+export function choiceDescription({
   hasPath,
   noPath,
   empty,

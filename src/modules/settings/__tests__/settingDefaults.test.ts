@@ -46,6 +46,12 @@ describe("settingFormat", () => {
     expect(settingFormat("killLeagueHotkey")?.(null)).toBe("None");
     expect(settingFormat("accentColor")?.({ preset: null, customHue: null })).toBe("LTK");
   });
+
+  it("reads the base skins scope and its champion list", () => {
+    expect(settingFormat("builtinMods.baseSkins")?.("chosenChampions")).toBe("Chosen champions");
+    expect(settingFormat("builtinMods.baseSkinsChampions")?.([])).toBe("None");
+    expect(settingFormat("builtinMods.baseSkinsChampions")?.(["ahri", "zed"])).toBe("2 chosen");
+  });
 });
 
 describe("settingValue", () => {

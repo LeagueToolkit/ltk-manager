@@ -33,6 +33,10 @@ describe("the index", () => {
     });
   });
 
+  it("resolves the base skins champion row by its id", () => {
+    expect(settingById("builtins.baseSkinsChampions")?.key).toBe("builtinMods.baseSkinsChampions");
+  });
+
   it("resolves a public id, and nothing else", () => {
     expect(settingById("patching.patchTft")?.key).toBe("patchTft");
     expect(settingById("patchTft")).toBeUndefined();

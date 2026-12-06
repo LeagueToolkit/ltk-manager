@@ -7,8 +7,14 @@ import type { ForcibleMapSkin } from "@/lib/tauri";
 
 import { useForcibleMapSkins } from "../api";
 import { useLoadedSettings, useUpdateSettings } from "../api";
-import { baseSkinsOptions, mapSkinDescription, mapSkinOptions } from "../builtinMods";
-import { CharacterInkingRows } from "./CharacterInkingRows";
+import {
+  baseSkinsOptions,
+  mapSkinDescription,
+  mapSkinOptions,
+  missingChoices,
+} from "../builtinMods";
+import { ChampionsSelect, useChampionOptions } from "./ChampionsSelect";
+import { CharacterInkingRows, choiceDescription } from "./CharacterInkingRows";
 import { ForcedMapSkinPicker } from "./ForcedMapSkinPicker";
 import { MapDecorationsControl } from "./MapDecorationsControl";
 import { SettingRow } from "./SettingRow";
@@ -55,6 +61,8 @@ export function BuiltinModsSection() {
           }
         />
 
+        <BaseSkinsChampionsRow />
+
         <SettingRow
           setting="builtinMods.mapSkin"
           description={mapSkinDescription(settings.builtinMods.mapSkin ?? "game")}
@@ -82,6 +90,51 @@ export function BuiltinModsSection() {
         <CharacterInkingRows />
       </SettingRows>
     </SectionCard>
+  );
+}
+
+/** The champions that base skins covers, drawn only while the scope is `chosenChampions`. */
+function BaseSkinsChampionsRow() {
+  const settings = useLoadedSettings();
+  const update = useUpdateSettings();
+  const hidden = settings.builtinMods.baseSkins !== "chosenChampions";
+  const chosen = settings.builtinMods.baseSkinsChampions ?? [];
+  const { leaguePath, options, isPending } = useChampionOptions(!hidden);
+
+  const missing = isPending
+    ? []
+    : missingChoices(
+        chosen,
+        options.map((option) => option.value),
+      );
+
+  return (
+    <SettingRow
+      setting="builtinMods.baseSkinsChampions"
+      dependent
+      hidden={hidden}
+      layout="stacked"
+      description={choiceDescription({
+        hasPath: !!leaguePath,
+        noPath: m.settings_builtins_base_skins_champions_no_path(),
+        empty: chosen.length === 0,
+        emptyText: m.settings_builtins_base_skins_champions_empty(),
+        missing,
+        fallback: m.settings_builtins_base_skins_champions_description(),
+      })}
+      control={
+        <ChampionsSelect
+          options={options}
+          selected={chosen}
+          placeholder={m.settings_builtins_base_skins_champions_placeholder()}
+          label={m.settings_builtins_base_skins_champions_title()}
+          disabled={!leaguePath || isPending}
+          onChange={(baseSkinsChampions) =>
+            update({ builtinMods: { ...settings.builtinMods, baseSkinsChampions } })
+          }
+        />
+      }
+    />
   );
 }
 

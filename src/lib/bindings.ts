@@ -674,7 +674,9 @@ export type BaseSkinsScope =
 /**  Each champion an enabled mod gives a new base skin. */
 "moddedChampions" | 
 /**  Every champion. */
-"allChampions";
+"allChampions" |
+/**  The champions in `baseSkinsChampions`. */
+"chosenChampions";
 
 /**  The texture a preview draws a material's main layer with. */
 export type BaseTexture = {
@@ -977,6 +979,11 @@ export type BuiltinModSettings = {
 	defaultWardSkins?: boolean,
 	/**  Which champions show their base skin on every skin. */
 	baseSkins?: BaseSkinsScope,
+	/**
+	 *  Lowercased champion names, as the champion archives are named, for
+	 *  [`BaseSkinsScope::ChosenChampions`].
+	 */
+	baseSkinsChampions?: string[],
 	/**  Which map skin every game shows. */
 	mapSkin?: MapSkinMode,
 	/**  The `name` of the map skin [`MapSkinMode::Forced`] shows, kept while another mode is on. */
