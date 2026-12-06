@@ -34,6 +34,15 @@ describe("hasBuiltinMods", () => {
     expect(hasBuiltinMods(withBuiltinMods({ baseSkins: "allChampions" }))).toBe(true);
   });
 
+  it("counts base skins for chosen champions only once a champion is chosen", () => {
+    expect(
+      hasBuiltinMods(
+        withBuiltinMods({ baseSkins: "chosenChampions", baseSkinsChampions: ["ahri"] }),
+      ),
+    ).toBe(true);
+    expect(hasBuiltinMods(withBuiltinMods({ baseSkins: "chosenChampions" }))).toBe(false);
+  });
+
   it("leaves out base skins for modded champions, which only rework other mods", () => {
     expect(hasBuiltinMods(withBuiltinMods({ baseSkins: "moddedChampions" }))).toBe(false);
   });

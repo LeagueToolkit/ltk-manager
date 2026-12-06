@@ -18,6 +18,8 @@ export function hasBuiltinMods(settings: Settings | undefined): boolean {
   return (
     builtinMods?.defaultWardSkins === true ||
     builtinMods?.baseSkins === "allChampions" ||
+    (builtinMods?.baseSkins === "chosenChampions" &&
+      (builtinMods.baseSkinsChampions?.length ?? 0) > 0) ||
     builtinMods?.mapSkin === "classic" ||
     (builtinMods?.mapSkin === "forced" && builtinMods.forcedMapSkin !== "") ||
     Object.keys(builtinMods?.mapDecorations ?? {}).length > 0 ||
@@ -147,6 +149,7 @@ export function baseSkinsOptions(): { value: BaseSkinsScope; label: string }[] {
     { value: "off", label: m.settings_builtins_base_skins_off() },
     { value: "moddedChampions", label: m.settings_builtins_base_skins_modded() },
     { value: "allChampions", label: m.settings_builtins_base_skins_all() },
+    { value: "chosenChampions", label: m.settings_builtins_base_skins_chosen() },
   ];
 }
 

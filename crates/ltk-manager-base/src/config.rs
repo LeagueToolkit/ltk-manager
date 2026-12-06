@@ -187,6 +187,9 @@ pub struct BuiltinModSettings {
     pub default_ward_skins: bool,
     /// Which champions show their base skin on every skin.
     pub base_skins: BaseSkinsScope,
+    /// Lowercased champion names, as the champion archives are named, for
+    /// [`BaseSkinsScope::ChosenChampions`].
+    pub base_skins_champions: BTreeSet<String>,
     /// Which map skin every game shows.
     pub map_skin: MapSkinMode,
     /// The `name` of the map skin [`MapSkinMode::Forced`] shows, kept while another mode is on.
@@ -494,6 +497,8 @@ pub enum BaseSkinsScope {
     ModdedChampions,
     /// Every champion.
     AllChampions,
+    /// The champions in `baseSkinsChampions`.
+    ChosenChampions,
 }
 
 impl Default for Config {
@@ -563,6 +568,19 @@ mod tests {
         let config: Config =
             serde_json::from_str(r#"{ "builtinMods": { "baseSkins": "allChampions" } }"#).unwrap();
         assert_eq!(config.builtin_mods.base_skins, BaseSkinsScope::AllChampions);
+
+        let config: Config = serde_json::from_str(
+            r#"{ "builtinMods": { "baseSkins": "chosenChampions", "baseSkinsChampions": ["ahri"] } }"#,
+        )
+        .unwrap();
+        assert_eq!(
+            config.builtin_mods.base_skins,
+            BaseSkinsScope::ChosenChampions
+        );
+        assert_eq!(
+            config.builtin_mods.base_skins_champions,
+            BTreeSet::from(["ahri".to_owned()])
+        );
 
         let config: Config = serde_json::from_str(
             r#"{ "builtinMods": { "mapSkin": "forced", "forcedMapSkin": "Sodapop_SRS" } }"#,
