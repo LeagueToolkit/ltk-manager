@@ -56,9 +56,12 @@ pub fn league_admin_fix_command() -> IpcResult<Option<String>> {
 /// freshly-elevated PowerShell with no review step is a footgun — the user
 /// should at least see the command they're about to execute. Paste-then-Enter
 /// is one extra keystroke and gives them a chance to bail out.
+///
+/// The command is `async` because the UAC prompt moves focus off the manager window, and a sync
+/// plugin command holds the main thread that the focus event waits on.
 #[tauri::command]
 #[specta::specta]
-pub fn open_elevated_terminal(with_banner: bool) -> IpcResult<()> {
+pub async fn open_elevated_terminal(with_banner: bool) -> IpcResult<()> {
     open_elevated_terminal_inner(with_banner).into()
 }
 

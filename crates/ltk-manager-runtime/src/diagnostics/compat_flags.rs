@@ -147,17 +147,27 @@ fn has_run_as_admin_layer(root: HKEY, value_name: &str) -> bool {
         .is_some_and(|layers| layers.to_ascii_uppercase().contains("RUNASADMIN"))
 }
 
+/// Returns `true` if the layer entry `value_name` names a League/Riot executable that exists.
+///
+/// An entry for a missing file is stale, for example from an earlier install, and launches nothing.
+#[cfg(target_os = "windows")]
+fn is_installed_league_entry(value_name: &str) -> bool {
+    let name = basename(value_name);
+
+    BAD_PREFIXES.iter().any(|p| name.starts_with(p)) && Path::new(value_name).exists()
+}
+
 /// Returns the entries `(root, path)` of League/Riot executables with a `RUNASADMIN` layer.
 ///
-/// Unlike [`check_compat_flags`], this reads each entry's layer data, not only its name.
+/// Unlike [`check_compat_flags`], this reads each entry's layer data, not only its name, and
+/// skips an entry whose executable is missing.
 #[cfg(target_os = "windows")]
 fn run_as_admin_entries() -> Vec<(String, String)> {
     let mut entries = Vec::new();
 
     for (root, label) in ROOTS {
         for value_name in reg_list_value_names(*root, COMPAT_KEY) {
-            let name = basename(&value_name);
-            if !BAD_PREFIXES.iter().any(|p| name.starts_with(p)) {
+            if !is_installed_league_entry(&value_name) {
                 continue;
             }
 
@@ -240,6 +250,38 @@ mod tests {
             basename(r"C:\Riot Games\League of Legends\League of Legends.exe"),
             "League of Legends.exe"
         );
+    }
+
+    #[test]
+    fn is_installed_league_entry_skips_missing_executable() {
+        assert!(!is_installed_league_entry(
+            r"C:\ltk-missing-install\Riot Games\League of Legends\League of Legends.exe"
+        ));
+    }
+
+    #[test]
+    fn is_installed_league_entry_accepts_existing_league_executable() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("League of Legends.exe");
+        fs_err::write(&exe, b"").unwrap();
+
+        assert!(is_installed_league_entry(&exe.to_string_lossy()));
+    }
+
+    #[test]
+    fn is_installed_league_entry_accepts_existing_riot_executable() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("RiotClientServices.exe");
+        fs_err::write(&exe, b"").unwrap();
+
+        assert!(is_installed_league_entry(&exe.to_string_lossy()));
+    }
+
+    #[test]
+    fn is_installed_league_entry_skips_other_executable() {
+        let exe = std::env::current_exe().unwrap();
+
+        assert!(!is_installed_league_entry(&exe.to_string_lossy()));
     }
 
     #[test]
